@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NVIDIA DLSS - Expert Compendium 2026</title>
+    <style>
+        :root {
+            --nv-green: #76b900;
+            --dark-bg: #050505;
+            --card-bg: rgba(15, 15, 15, 0.96); 
+            --text-main: #e5e7eb;
+            --text-dim: #9ca3af;
+            --render-color: #2a2a2a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: default; }
+
+        body {
+            background-color: var(--dark-bg);
+            background-image: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), url('tlo.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* MENU HAMBURGEROWE */
+        #hamburger {
+            position: fixed; top: 30px; left: 30px; z-index: 100001;
+            cursor: pointer; padding: 10px; background: rgba(0,0,0,0.5); border-radius: 8px;
+            transition: background 0.3s;
+        }
+        #hamburger:hover { background: rgba(118, 185, 0, 0.2); }
+        .bar { width: 30px; height: 3px; background-color: var(--nv-green); margin: 6px 0; transition: 0.4s; }
+        
+        #sidebar {
+            position: fixed; top: 0; left: -350px; width: 350px; height: 100%;
+            background: rgba(10, 10, 10, 0.98); z-index: 100000;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            padding: 80px 40px; border-right: 2px solid var(--nv-green);
+            box-shadow: 20px 0 50px rgba(0,0,0,0.9);
+            overflow-y: auto;
+        }
+        #sidebar.open { left: 0; }
+        #sidebar h4 { color: var(--nv-green); text-transform: uppercase; margin-bottom: 25px; font-size: 1.5rem; letter-spacing: 2px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        #sidebar ul { list-style: none; }
+        #sidebar li { color: var(--text-dim); margin-bottom: 12px; cursor: pointer; font-size: 1.05rem; transition: 0.2s; }
+        #sidebar li:hover { color: var(--nv-green); padding-left: 10px; }
+
+        /* OVERLAY ZOOM */
+        body.img-zoomed .content, body.img-zoomed section, body.img-zoomed .step, body.img-zoomed .card {
+            transform: none !important; transition: none !important;
+        }
+
+        section {
+            height: 100vh; width: 100vw;
+            display: none; justify-content: center; align-items: center;
+            padding: 40px; position: relative;
+        }
+        section.active { display: flex; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .content { max-width: 1750px; width: 100%; z-index: 2; }
+        h1 { font-size: 6rem; color: var(--nv-green); text-transform: uppercase; margin-bottom: 5px; line-height: 1; letter-spacing: -3px; text-shadow: 0 5px 20px black; }
+        h2 { 
+            font-size: 3.5rem; color: var(--nv-green); margin-bottom: 40px; 
+            border-left: 10px solid var(--nv-green); padding-left: 25px;
+            background: rgba(0, 0, 0, 0.4); text-shadow: 0 2px 10px black;
+        }
+
+        .step { opacity: 0; transform: translateY(25px); transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .step.revealed { opacity: 1; transform: translateY(0); }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 40px; }
+        .card {
+            background: var(--card-bg); padding: 45px; border-radius: 25px; border: 1px solid #222;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between;
+            backdrop-filter: blur(15px);
+        }
+
+        .image-placeholder {
+            width: 100%; height: 280px; background: #000; border: 1px dashed var(--nv-green);
+            border-radius: 15px; margin-top: 25px; display: flex; align-items: center; justify-content: center;
+            text-align: center; color: #555; font-size: 0.9rem; position: relative; overflow: hidden;
+        }
+        .image-placeholder img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+        #fullscreen-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.98); z-index: 99999;
+            display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        #fullscreen-overlay.active { display: flex; opacity: 1; }
+        .overlay-content {
+            width: 90%; height: 85%; background: #000; border: 2px solid var(--nv-green);
+            border-radius: 20px; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 0 60px rgba(118, 185, 0, 0.4);
+            transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+        }
+        .overlay-content img, .overlay-content video { max-width: 100%; max-height: 100%; object-fit: contain; }
+        #fullscreen-overlay.active .overlay-content { transform: scale(1); }
+
+        h3 { color: var(--nv-green); margin-bottom: 15px; font-size: 2.1rem; text-transform: uppercase; }
+        p { color: var(--text-dim); line-height: 1.6; font-size: 1.3rem; margin-bottom: 20px; }
+        ul { list-style: none; }
+        li { margin-bottom: 12px; padding-left: 35px; position: relative; color: var(--text-main); font-size: 1.2rem; line-height: 1.5; }
+        li::before { content: '→'; position: absolute; left: 0; color: var(--nv-green); font-weight: bold; }
+        li b { color: var(--nv-green); }
+
+        .modes-visual-container { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+        .mode-row {
+            display: grid; grid-template-columns: 260px 1fr 180px; align-items: center; gap: 25px;
+            background: rgba(255,255,255,0.02); padding: 18px 35px; border-radius: 20px; border: 1px solid #1a1a1a;
+            backdrop-filter: blur(10px);
+        }
+        .mode-label { color: var(--nv-green); font-weight: bold; font-size: 1.6rem; text-align: right; }
+        .mode-label span { display: block; font-size: 0.9rem; color: var(--text-dim); font-weight: normal; }
+        .proportion-bar { height: 50px; background-color: var(--nv-green); border-radius: 12px; overflow: hidden; position: relative; box-shadow: inset 0 2px 10px black; }
+        .render-fill {
+            height: 100%; background-color: var(--render-color); width: 0;
+            transition: width 1s ease-out; display: flex; align-items: center; justify-content: center;
+        }
+        .render-fill span { color: #888; font-size: 1rem; font-weight: bold; opacity: 0; transition: opacity 0.3s; }
+        .ai-text { position: absolute; right: 25px; color: rgba(0,0,0,0.8); font-weight: bold; font-size: 1.1rem; top: 12px;}
+        .step.revealed .render-fill { width: var(--render-width); }
+        .step.revealed .render-fill span { opacity: 1; }
+
+        .controls-hint { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); color: #555; font-size: 1rem; z-index: 100; font-weight: bold;}
+        .nv-logo { position: absolute; top: 40px; right: 60px; color: var(--nv-green); font-weight: 900; font-size: 2.2rem; text-shadow: 2px 2px 10px black; }
+    </style>
+</head>
+<body onclick="handleClick(event)" onkeydown="handleKey(event)">
+
+    <div id="hamburger" onclick="toggleMenu(event)">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    </div>
+
+    <nav id="sidebar">
+        <h4>Spis treści</h4>
+        <ul>
+            <li onclick="goToSlide(0)">01. Wstęp i Wizja</li>
+            <li onclick="goToSlide(1)">02. Fundamenty i Matematyka</li>
+            <li onclick="goToSlide(2)">03. DLSS 1.0: Początki</li>
+            <li onclick="goToSlide(3)">04. DLSS 2.0: Temporal Super-Res</li>
+            <li onclick="goToSlide(4)">05. DLSS 3.0: Frame Generation</li>
+            <li onclick="goToSlide(5)">06. DLSS 3.5: Ray Reconstruction</li>
+            <li onclick="goToSlide(6)">07. DLSS 4.5: Era Transformerów</li>
+            <li onclick="goToSlide(7)">08. Wizualizacja Trybów</li>
+            <li onclick="goToSlide(8)">09. Analiza i Wyzwania</li>
+            <li onclick="goToSlide(9)">10. DLSS 5.0: Neural Rendering</li>
+            <li onclick="goToSlide(10)">11. Zakończenie</li>
+        </ul>
+    </nav>
+
+    <div class="nv-logo">NVIDIA RTX</div>
+
+    <div id="fullscreen-overlay" onclick="closeZoom()">
+        <div class="overlay-content" id="overlay-text">GRAFIKA PODGLĄDOWA</div>
+    </div>
+
+    <section class="active">
+        <div class="content" style="text-align: center;">
+            <h1 class="step revealed">NVIDIA DLSS</h1>
+            <h2 class="step revealed" style="border:none; text-align:center; background:none;">Deep Learning Super Sampling</h2>
+            <p class="step revealed" style="font-size: 2.2rem; color: var(--text-dim); text-shadow: 2px 2px 15px black;">Sztuczna Inteligencja redefiniująca renderowanie grafiki</p>
+            <p class="step revealed" style="color:var(--nv-green); margin-top:30px; font-size: 1.4rem; font-weight:bold;">Ewolucja technologii: 2018 - 2026</p>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>Fundamenty i Matematyka Obrazu</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3>Renderowanie Sub-Natywne</h3>
+                    <p>Proces odciążenia jednostek <b>Pixel Shader</b> poprzez generowanie obrazu w niskiej rozdzielczości bazowej.</p>
+                    <ul>
+                        <li><b>Jittering:</b> Silnik stosuje przesunięcia sub-pikselowe, dostarczając AI danych o krawędziach niewidocznych w standardzie.</li>
+                        <li><b>Redukcja ROP:</b> Drastyczne zmniejszenie zapotrzebowania na przepustowość pamięci VRAM.</li>
+                        <li><b>Zysk mocy:</b> Możliwość uzyskania jakości 4K przy koszcie obliczeniowym 1080p.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide2.png" alt="slide2.png"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3>Ekstrakcja Metadanych Silnika</h3>
+                    <p>DLSS pobiera dane "spod maski" silnika gry, aby AI rozumiało geometrię i ruch w scenie.</p>
+                    <ul>
+                        <li><b>Motion Vectors:</b> Wektory ruchu opisujące przemieszczenie każdego piksela w czasie.</li>
+                        <li><b>Depth & Normal Buffers:</b> Informacje o odległości obiektów i ich orientacji w przestrzeni 3D.</li>
+                        <li><b>Temporal Accumulation:</b> AI przechowuje "historię" klatek, by budować stabilny obraz bez migotania.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide2.2.jpg" alt="slide2.2.jpg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>DLSS 1.0: Era Eksperymentalna (2018)</h2>
+            <div class="card step" data-has-video="true" data-video-src="video1.mp4">
+                <p>Pierwsza publiczna implementacja renderowania neuronowego szkolona na superkomputerze <b>Saturn-V</b>.</p>
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap:40px;">
+                    <ul>
+                        <li><b>NGX Supercomputing:</b> Trening modeli przy użyciu obrazów 64x Supersampled (Ground Truth).</li>
+                        <li><b>Per-Game Models:</b> Każda gra wymagała unikalnego modelu AI, co było wąskim gardłem dla deweloperów.</li>
+                        <li><b>CNN Architecture:</b> Wykorzystanie sieci splotowych (Convolutional) wyłącznie do analizy przestrzennej.</li>
+                    </ul>
+                    <ul>
+                        <li><b>Problemy:</b> Efekt "Oil Painting" (obraz jak malowany olejno) oraz brak stabilności czasowej.</li>
+                        <li><b>Ghosting:</b> Brak analizy wektorów ruchu powodował ogromne smużenie za dymem i ogniem.</li>
+                        <li><b>Wniosek:</b> Dowód koncepcji AI, ale z koniecznością przebudowy architektury.</li>
+                    </ul>
+                </div>
+                <div class="image-placeholder">
+                    <div style="color:var(--nv-green); font-size:1.5rem; font-weight:bold; text-align:center;">▶ KLIKNIJ DLA PORÓWNANIA (video1.mp4)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>DLSS 2.0: Temporal Super-Resolution</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3>Model Uniwersalny</h3>
+                    <p>Przejście na jedną, potężną sieci neuronową trenowaną na milionach scen, działającą w każdej grze.</p>
+                    <ul>
+                        <li><b>NGX Support:</b> Wspólne SDK pozwalające na implementację DLSS w kilka dni, a nie tygodni.</li>
+                        <li><b>Sharpening AI:</b> Mechanizm inteligentnego wyostrzania, który rekonstruuje tekstury lepiej niż natywne metody.</li>
+                        <li><b>Standard:</b> DLSS 2.0 często pokonuje natywne 4K w testach stabilności krawędzi (Anti-Aliasing).</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide4.jpg" alt="slide4.jpg"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3>Analiza Czasowa (Temporal)</h3>
+                    <p>Przełom polegający na zbieraniu próbek danych z wielu klatek wstecz.</p>
+                    <ul>
+                        <li><b>Sample Accumulation:</b> Budowa obrazu z fragmentów danych historycznych, co pozwala odbudować drobne detale.</li>
+                        <li><b>Eliminacja Shimmeringu:</b> Całkowite rozwiązanie problemu migotania cienkich linii w ruchu.</li>
+                        <li><b>Dynamic Feedback:</b> Algorytm decydujący w locie, które dane z przeszłości są wciąż poprawne.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide4.2.jpg" alt="slide4.2.jpg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>DLSS 3.0: Optical Multi-Frame Generation</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3>Generowanie Klatek AI</h3>
+                    <p>Technologia tworzy całkowicie nowe klatki obrazu między tymi wyrenderowanymi przez silnik.</p>
+                    <ul>
+                        <li><b>Zysk FPS:</b> Nawet 400% więcej klatek w grach o skomplikowanej geometrii.</li>
+                        <li><b>Brak CPU Bottleneck:</b> Skok wydajności nawet gdy procesor nie nadąża z logiką gry (np. symulatory).</li>
+                        <li><b>240Hz Gaming:</b> Umożliwienie gry w ultra-wysokim odświeżaniu na kartach klasy średniej.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide5.png" alt="slide5.png"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3>Optical Flow Accelerator (OFA)</h3>
+                    <p>Hardware w architekturze <b>Ada Lovelace</b> śledzący ruch pikseli niezależnie od silnika.</p>
+                    <ul>
+                        <li><b>Pixel Velocity:</b> Analiza prędkości każdego piksela, w tym odbić i cieni.</li>
+                        <li><b>Synchronizacja Reflex:</b> Obowiązkowe użycie Reflex, aby zminimalizować Input Lag wynikający z kolejkowania.</li>
+                        <li><b>Seria RTX 40/50:</b> Wymaga rdzeni Tensor 4. generacji dla pełnej precyzji wideo AI.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide5.2.jpg" alt="slide5.2.jpg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>DLSS 3.5: Ray Reconstruction</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3>Inteligentne Odszumianie</h3>
+                    <p>Rewolucja w realizmie oświetlenia. Zastąpienie tradycyjnych Denoiserów przez sieć AI.</p>
+                    <div class="grid" style="grid-template-columns: 1.2fr 1fr; gap:30px;">
+                        <ul>
+                            <li><b>Koniec z rozmyciem:</b> AI zachowuje ostre krawędzie odbić, które filtry usuwały.</li>
+                            <li><b>Global Illumination:</b> Poprawna rekonstrukcja światła odbitego od wielu powierzchni.</li>
+                        </ul>
+                        <ul>
+                            <li><b>Ostre odbicia:</b> Lustra, woda i karoserie aut stają się ostre, stabilne i responsywne.</li>
+                            <li><b>Eliminacja Ghostingu:</b> Brak efektu "smugi" za poruszającymi się źródłami światła.</li>
+                        </ul>
+                    </div>
+                    <div class="image-placeholder"><img src="slide6.jpg" alt="slide6.jpg"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3>Ray Tracing Overdrive</h3>
+                    <p>Fundament technologiczny dla pełnego śledzenia ścieżek (Path Tracing).</p>
+                    <ul>
+                        <li><b>Path Tracing:</b> Realizm oświetlenia znany dotąd tylko z filmów CGI.</li>
+                        <li><b>Kompatybilność:</b> Wsparcie dla całej rodziny kart NVIDIA RTX (20/30/40/50).</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide6.2.jpg" alt="slide6.2.jpg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>DLSS 4.5: Era Transformerów (2026)</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3>Architektura Transformer</h3>
+                    <p>Modele AI LLM zastosowane dla wideo. Skupienie mocy na najważniejszych fragmentach sceny w czasie rzeczywistym.</p>
+                    <ul>
+                        <li><b>Attention Mechanism:</b> AI skupia moc obliczeniową na najważniejszych detalach.</li>
+                        <li><b>Deep Video Context:</b> Lepsze rozumienie relacji klatek na dystansie czasu.</li>
+                        <li><b>Brak Artefaktów:</b> Wyeliminowanie ghostingu na skomplikowanych teksturach.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide7.jpg" alt="slide7.jpg"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3>Multi-Frame Gen 2.0</h3>
+                    <p>Udoskonalona generacja sekwencji klatek bez błędów wizualnych.</p>
+                    <ul>
+                        <li><b>Do 6 klatek:</b> Generowanie serii klatek bez degradacji jakości wizualnej.</li>
+                        <li><b>Predictive Motion:</b> Przewidywanie ruchu kamery gracza przed reakcją sprzętową.</li>
+                        <li><b>Latency Reduction:</b> Nowe techniki AI minimalizujące czas opóźnienia.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide7.2.png" alt="slide7.2.png"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>Wizualizacja Obciążenia (Wszystkie Tryby)</h2>
+            <p style="color:var(--text-dim); margin-bottom:25px; font-size: 1.4rem;">Procentowy udział surowego renderowania w klatce wyjściowej 4K.</p>
+            <div class="modes-visual-container">
+                <div class="mode-row step" style="--render-width: 100%;"><div class="mode-label">DLAA <span>Native</span></div><div class="proportion-bar"><div class="render-fill"><span>RENDER 100% (4K)</span></div><span class="ai-text" style="color:#000">AI TYLKO AA</span></div></div>
+                <div class="mode-row step" style="--render-width: 44%;"><div class="mode-label">Quality <span>1.5x</span></div><div class="proportion-bar"><div class="render-fill"><span>RENDER 44% (1440p)</span></div><span class="ai-text">REKONSTRUKCJA AI 56%</span></div></div>
+                <div class="mode-row step" style="--render-width: 35%;"><div class="mode-label">Balanced <span>1.7x</span></div><div class="proportion-bar"><div class="render-fill"><span>RENDER 35% (~1270p)</span></div><span class="ai-text">REKONSTRUKCJA AI 65%</span></div></div>
+                <div class="mode-row step" style="--render-width: 25%;"><div class="mode-label">Performance <span>2x</span></div><div class="proportion-bar"><div class="render-fill"><span>RENDER 25% (1080p)</span></div><span class="ai-text">REKONSTRUKCJA AI 75%</span></div></div>
+                <div class="mode-row step" style="--render-width: 11%;"><div class="mode-label">Ultra Perf <span>3x</span></div><div class="proportion-bar"><div class="render-fill"><span>RENDER 11% (720p)</span></div><span class="ai-text">REKONSTRUKCJA AI 89%</span></div></div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content">
+            <h2>Analiza Strategiczna i Wyzwania</h2>
+            <div class="grid">
+                <div class="card step" data-has-image="true">
+                    <h3 style="color:var(--nv-green)">Zalety i Wartość</h3>
+                    <ul>
+                        <li><b>Longevity:</b> Przedłużenie życia kart graficznych klasy średniej o 3-4 lata dzięki AI.</li>
+                        <li><b>Efficiency:</b> Znacznie niższy pobór prądu i temperatury przy zablokowanych klatkach.</li>
+                        <li><b>Kultura pracy:</b> Cichsza praca GPU przy zachowaniu perfekcyjnej jakości obrazu.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide9.jpg" alt="slide9.jpg"></div>
+                </div>
+                <div class="card step" data-has-image="true">
+                    <h3 style="color:#f87171">Wyzwania i Wady</h3>
+                    <ul>
+                        <li><b>Hardware Gate:</b> Zamknięta technologia wymagająca rdzeni Tensor (tylko NVIDIA RTX).</li>
+                        <li><b>Input Lag:</b> Mimo technologii Reflex, opóźnienia wciąż są wyzwaniem dla e-sportu.</li>
+                        <li><b>Artefakty UI:</b> Ryzyko smużenia w HUD i celownikach, jeśli nie są wyłączone z renderowania.</li>
+                    </ul>
+                    <div class="image-placeholder"><img src="slide9.2.jpg" alt="slide9.2.jpg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content" style="text-align: center;">
+            <h1 class="step revealed">DLSS 5.0</h1>
+            <h2 class="step revealed" style="border:none; text-align:center; background:none;">Neural Rendering Era</h2>
+            <div class="card step" data-has-video="true" data-video-src="slide10.mp4" style="margin-top: 40px;">
+                <h3>Neural Texture Reconstruction (NTC)</h3>
+                <p>AI tworzące tekstury i światło w locie na podstawie surowej geometrii.</p>
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap:40px; margin-top:20px;">
+                    <ul>
+                        <li><b>10x Mniejsze Gry:</b> Tekstury 8K generowane w VRAM, nie z dysku.</li>
+                        <li><b>Pełny Fotorealizm:</b> Symulacja właściwości materiałów przez AI.</li>
+                    </ul>
+                    <ul>
+                        <li><b>Neural Light Fields:</b> Całkowite generowanie oświetlenia bez obliczeń promieni.</li>
+                        <li><b>Wizja:</b> Gry wyglądające jak CGI w czasie rzeczywistym.</li>
+                    </ul>
+                </div>
+                <div class="image-placeholder">
+                    <div style="color:var(--nv-green); font-size:1.5rem; font-weight:bold; text-align:center;">▶ KLIKNIJ DLA WIZUALIZACJI (slide10.mp4)</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="content" style="text-align: center;">
+            <h1 class="step revealed">Dziękuję za uwagę!</h1>
+        </div>
+    </section>
+
+    <div class="controls-hint">Klik/Spacja: Dalej | Lewo: Cofnij | Menu: Góra-Lewo</div>
+
+    <script>
+        // BLOKADA HASŁEM
+        const pass = prompt("Podaj hasło dostępu do prezentacji:");
+        if (pass !== "2137") {
+            alert("Błędne hasło! Dostęp zablokowany.");
+            document.body.innerHTML = "<h1 style='color:white; text-align:center; margin-top:20%; font-family:sans-serif;'>Brak autoryzacji.</h1>";
+            window.stop();
+        }
+
+        let currentSlideIdx = 0;
+        let isZoomed = false;
+        const slides = document.querySelectorAll('section');
+        const overlay = document.getElementById('fullscreen-overlay');
+        const overlayText = document.getElementById('overlay-text');
+        const sidebar = document.getElementById('sidebar');
+
+        function toggleMenu(e) { e.stopPropagation(); sidebar.classList.toggle('open'); }
+
+        function goToSlide(idx) {
+            sidebar.classList.remove('open');
+            slides[currentSlideIdx].classList.remove('active');
+            currentSlideIdx = idx;
+            slides[currentSlideIdx].classList.add('active');
+            slides[currentSlideIdx].querySelectorAll('.step').forEach(s => {
+                s.classList.remove('revealed');
+                s.dataset.alreadyZoomed = "false";
+            });
+            if ([0, 9, 10].includes(currentSlideIdx)) {
+                slides[currentSlideIdx].querySelectorAll('.step').forEach(s => s.classList.add('revealed'));
+            }
+            isZoomed = false;
+        }
+
+        function nextStep() {
+            if (isZoomed) { closeZoom(); return; }
+            const currentSlide = slides[currentSlideIdx];
+            const revealedSteps = currentSlide.querySelectorAll('.step.revealed');
+            const lastStep = revealedSteps[revealedSteps.length - 1];
+
+            if (lastStep && (lastStep.dataset.hasVideo === "true" || lastStep.dataset.hasImage === "true") && lastStep.dataset.alreadyZoomed !== "true") {
+                if (lastStep.dataset.hasVideo === "true") {
+                    overlayText.innerHTML = '<video src="' + lastStep.dataset.videoSrc + '" autoplay muted controls loop style="width:100%; height:100%;"></video>';
+                } else {
+                    const img = lastStep.querySelector('.image-placeholder img');
+                    overlayText.innerHTML = img ? '<img src="' + img.src + '">' : lastStep.querySelector('.image-placeholder').innerText;
+                }
+                overlay.style.display = 'flex';
+                setTimeout(() => { overlay.classList.add('active'); document.body.classList.add('img-zoomed'); }, 10);
+                lastStep.dataset.alreadyZoomed = "true"; isZoomed = true; return;
+            }
+
+            const hiddenSteps = currentSlide.querySelectorAll('.step:not(.revealed)');
+            if (hiddenSteps.length > 0) hiddenSteps[0].classList.add('revealed');
+            else if (currentSlideIdx < slides.length - 1) {
+                currentSlide.classList.remove('active'); currentSlideIdx++; slides[currentSlideIdx].classList.add('active'); isZoomed = false;
+            }
+        }
+
+        function closeZoom() {
+            overlayText.innerHTML = 'GRAFIKA PODGLĄDOWA';
+            overlay.classList.remove('active'); document.body.classList.remove('img-zoomed');
+            setTimeout(() => { overlay.style.display = 'none'; isZoomed = false; }, 400);
+        }
+
+        function prevStep() {
+            if (isZoomed) { 
+                closeZoom(); 
+                const rev = slides[currentSlideIdx].querySelectorAll('.step.revealed');
+                if (rev.length > 0) rev[rev.length - 1].dataset.alreadyZoomed = "false";
+                return; 
+            }
+            const rev = slides[currentSlideIdx].querySelectorAll('.step.revealed');
+            const minSteps = ([0, 9, 10].includes(currentSlideIdx)) ? 2 : 0;
+            if (rev.length > minSteps) {
+                rev[rev.length - 1].classList.remove('revealed'); rev[rev.length - 1].dataset.alreadyZoomed = "false";
+            } else if (currentSlideIdx > 0) {
+                slides[currentSlideIdx].classList.remove('active'); currentSlideIdx--; slides[currentSlideIdx].classList.add('active');
+            }
+        }
+
+        function handleKey(e) {
+            if (sidebar.classList.contains('open') && e.code !== 'Escape') return;
+            if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'Enter') nextStep();
+            else if (e.code === 'ArrowLeft' || e.code === 'Backspace') prevStep();
+            else if (e.code === 'Escape') sidebar.classList.remove('open');
+        }
+
+        function handleClick(e) { 
+            if (sidebar.contains(e.target) || e.target.closest('#hamburger')) return;
+            if (sidebar.classList.contains('open')) { sidebar.classList.remove('open'); return; }
+            if (e.button === 0) nextStep(); 
+        }
+    </script>
+</body>
+</html>
